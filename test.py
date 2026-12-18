@@ -51,15 +51,21 @@ window = tk.Tk()
 window.title("Гений-идиот")
 window.geometry("550x400")
 
-title = tk.Label(window, text="Тест Гений-идиот", font=("Arial", 24))
+registration_frame = tk.Frame(window)
+registration_frame.pack(pady=20)
+
+question_frame = tk.Frame(window)
+question_frame.pack_forget()
+
+title = tk.Label(registration_frame, text="Тест Гений-идиот", font=("Arial", 24))
 
 title.pack(pady=15)
 
-name_label = tk.Label(window, text="Введите ваше имя", font=("Arial", 14))
+name_label = tk.Label(registration_frame, text="Введите ваше имя", font=("Arial", 14))
 
 name_label.pack()
 
-name_entry = tk.Entry(window,font=("Arial", 14))
+name_entry = tk.Entry(registration_frame, font=("Arial", 14))
 
 name_entry.pack()
 
@@ -77,43 +83,67 @@ def start_quiz():
     if quiz.is_finished():
         messagebox.showwarning("Ошибка","Нет вопросов")
         return
+
+    registration_frame.pack_forget()
+    question_frame.pack(fill="both", expand=True)
     start_button.config(state="disabled")
     name_entry.config(state="disabled")
+    answer_entry.config(state="normal")
+    answer_button.config(state="normal")
 
-start_button = tk.Button(window,text="Начать тест", command=start_quiz)
+    show_question()
+
+
+def show_question():
+    question = quiz.get_question()
+    question_label.config(text=question.question_text)
+    counter_label.config(text=f"Вопрос {quiz.current + 1} из {len(quiz.questions)}")
+
+    answer_entry.delete(0, tk.END)
+
+
+def submit_answer():
+    answer = answer_entry.get().strip()
+    if not answer:
+        messagebox.showwarning("Ошибка", "Введите ответ")
+        return
+
+    quiz.answer(answer)
+
+    if quiz.is_finished():
+        finish_quiz()
+    else:
+        show_question()
+
+def finish_quiz():
+    diagnose = quiz.get_diagnose()
+    question_label.config(text=f"{quiz.name}, ваш диагноз: {diagnose}")
+
+    counter_label.config(text=f"Правильных ответов: {quiz.score} из {len(quiz.questions)}")
+
+    answer_entry.delete(0, tk.END)
+    answer_entry.config(state="disabled")
+    answer_button.config(state="disabled")
+
+    quiz.save_result()
+
+start_button = tk.Button(registration_frame, text="Начать тест", command=start_quiz)
 start_button.pack()
 
 
-counter_label = tk.Label(window, text="Вопрос 0 из 0", font=("Arial", 12))
+counter_label = tk.Label(question_frame, text="Вопрос 0 из 0", font=("Arial", 12))
 
 counter_label.pack()
 
-question_label = tk.Label(window, text='Нажмите "Начать тест"', font=("Arial", 16))
+question_label = tk.Label(question_frame, text='Нажмите "Начать тест"', font=("Arial", 16))
 
 question_label.pack()
 
-answer_entry = tk.Entry(window, font=("Arial", 14), state="disabled")
+answer_entry = tk.Entry(question_frame, font=("Arial", 14), state="disabled")
 
 answer_entry.pack()
 
-answer_button = tk.Button(window,text="Ответить", command="",state="disabled")
+answer_button = tk.Button(question_frame, text="Ответить", command=submit_answer, state="disabled")
 answer_button.pack()
-
-# name = input("Введите ваше имя: ")
-
-# quiz = Quiz(name)
-# quiz.load_question("questions.txt")
-
-
-# while not quiz.is_finished():
-#     question = quiz.get_question()
-#     print(question.question_text)
-
-#     answer = input("Ваш ответ: ")
-#     quiz.answer(answer)
-# print("Правильных ответов: ", quiz.score)
-# print("Диагноз", quiz.get_diagnose())
-
-# quiz.save_result()
 
 window.mainloop()
